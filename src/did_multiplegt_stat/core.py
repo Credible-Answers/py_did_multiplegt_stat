@@ -2008,10 +2008,18 @@ def did_multiplegt_stat_pairwise(
                                       f"fs_is={r['inner_sum_delta_1_2_XX']:.8f} fs_ps0={r['PS_0_D_1_XX']:.8f} fs_sdd={r['mean_S_over_delta_D_XX']:.8f} "
                                       f"DR={r['dr_delta1_DR_XX']:.8f}")
                 else:
-                    scalars[f"delta_1_{pairwise}{pl}_XX"] = Mean("dr_delta1_DR_XX", df)
+                    # AS of the pair = sum(w * dr) / sum(w * S_bis), i.e. divide by the
+                    # share of switchers (same normalisation as the cross-fitting path
+                    # and the exact_match branch).
+                    _dr = df["dr_delta1_DR_XX"].to_numpy(dtype=float)
+                    _w = df["weight_XX"].to_numpy(dtype=float)
+                    _sb = df["S_bis_XX"].to_numpy(dtype=float)
+                    _ok = ~np.isnan(_dr)
+                    _den = float(np.sum(_sb[_ok] * _w[_ok]))
+                    scalars[f"delta_1_{pairwise}{pl}_XX"] = (
+                        float(np.sum(_dr[_ok] * _w[_ok])) / _den if _den != 0 else 0.0)
                     if os.environ.get("DMS_DEBUG_CF"):
                         print(f"  [noCF-AS] p={pairwise} plac={placebo_index}: delta1={scalars[f'delta_1_{pairwise}{pl}_XX']:.10f} N={len(df)}")
-
             df["inner_sum_delta_1_XX"] = df["inner_sum_delta_1_2_XX"] / df["delta_D_XX"]
             df.loc[df["delta_D_XX"] == 0, "inner_sum_delta_1_XX"] = np.nan
 
